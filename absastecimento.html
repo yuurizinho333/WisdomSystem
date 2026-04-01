@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>⚡ Wisdom Tech | Controle Abastecimento + Relatórios</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <!-- SheetJS para gerar Excel profissional -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0a0f1e 0%, #0c1222 100%);
+            padding: 2rem 1.5rem;
+            color: #eef5ff;
+        }
+
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* cabeçalho neon */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid rgba(0, 255, 255, 0.3);
+            padding-bottom: 1rem;
+        }
+        .title-section h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #F0F, #0FF);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+            text-shadow: 0 0 8px rgba(0,255,255,0.3);
+        }
+        .title-section p {
+            color: #b0c4ff;
+            margin-top: 6px;
+            font-weight: 500;
+        }
+        .date-badge {
+            background: rgba(0, 255, 255, 0.12);
+            backdrop-filter: blur(4px);
+            padding: 0.5rem 1.2rem;
+            border-radius: 60px;
+            border: 1px solid cyan;
+            font-weight: 600;
+            font-size: 0.9rem;
+            box-shadow: 0 0 8px rgba(0,255,255,0.2);
+        }
+        .date-badge i {
+            margin-right: 8px;
+            color: #0ff;
+        }
+
+        /* grade de cards neon */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.6rem;
+            margin-bottom: 2.5rem;
+        }
+        .card {
+            background: rgba(18, 25, 45, 0.75);
+            backdrop-filter: blur(10px);
+            border-radius: 28px;
+            padding: 1.4rem 1.2rem;
+            border: 1px solid rgba(0, 255, 255, 0.25);
+            box-shadow: 0 12px 28px -10px rgba(0,0,0,0.5);
+            transition: all 0.2s ease;
+        }
+        .card:hover {
+            border-color: #ff44cc;
+            box-shadow: 0 0 18px rgba(255, 68, 204, 0.3);
+            transform: translateY(-3px);
+        }
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            color: #a0bbff;
+            margin-bottom: 12px;
+        }
+        .card-title i {
+            font-size: 1.4rem;
+            color: #0ff;
+        }
+        .card-value {
+            font-size: 2.3rem;
+            font-weight: 800;
+            word-break: break-word;
+        }
+        .small-edit {
+            background: none;
+            border: none;
+            color: #0ff;
+            font-size: 1rem;
+            margin-left: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .small-edit:hover {
+            color: #ff44cc;
+            transform: scale(1.1);
+        }
+
+        /* formulário moderno */
+        .form-section {
+            background: rgba(10, 20, 35, 0.7);
+            border-radius: 32px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid #2c3f6e;
+            backdrop-filter: blur(5px);
+        }
+        .form-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #ffd966;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            align-items: end;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .input-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #8aaef0;
+        }
+        .input-group input, .input-group select {
+            background: #0f172f;
+            border: 1px solid #2c4b8c;
+            border-radius: 20px;
+            padding: 10px 16px;
+            color: white;
+            font-weight: 500;
+            outline: none;
+            transition: 0.2s;
+        }
+        .input-group input:focus, .input-group select:focus {
+            border-color: #ff44cc;
+            box-shadow: 0 0 8px #ff44cc;
+        }
+        .btn-primary {
+            background: linear-gradient(95deg, #ff416c, #ff4b2b);
+            border: none;
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+        .btn-primary:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 15px #ff416c;
+        }
+        .btn-secondary {
+            background: #1e2b4f;
+            border: 1px solid cyan;
+        }
+        
+        /* Grupo de botões de relatório */
+        .report-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 2rem;
+            justify-content: flex-end;
+        }
+        .report-btn {
+            background: rgba(0, 20, 40, 0.8);
+            border: 1px solid #0ff;
+            border-radius: 60px;
+            padding: 10px 24px;
+            font-weight: bold;
+            color: #ccf5ff;
+            cursor: pointer;
+            transition: 0.2s;
+            backdrop-filter: blur(4px);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+        .report-btn i { font-size: 1.1rem; }
+        .report-btn:hover {
+            background: #0ff22a1a;
+            border-color: #ff44cc;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 0 12px cyan;
+        }
+
+        /* tabelas estilosas */
+        .table-wrapper {
+            overflow-x: auto;
+            margin-bottom: 2rem;
+            border-radius: 24px;
+            background: #0b1120c9;
+            padding: 0.5rem 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        th {
+            background: #111a2b;
+            padding: 14px 10px;
+            text-align: center;
+            font-weight: 700;
+            color: #aaffff;
+            border-bottom: 2px solid #ff66cc;
+        }
+        td {
+            padding: 12px 8px;
+            text-align: center;
+            border-bottom: 1px solid #2a3550;
+            color: #eef4ff;
+        }
+        .action-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            margin: 0 5px;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .edit-btn { color: #3b82f6; }
+        .delete-btn { color: #f97316; }
+        .validate-btn { color: #10b981; }
+        .validate-btn.active { color: #facc15; text-shadow: 0 0 5px gold; }
+        .badge-status {
+            background: #2e3a5e;
+            padding: 4px 10px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        /* modal edição */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: #0e1628;
+            max-width: 500px;
+            width: 90%;
+            border-radius: 32px;
+            padding: 1.8rem;
+            border: 1px solid #ff44cc;
+            box-shadow: 0 0 30px rgba(255,68,204,0.4);
+        }
+        .modal-content h3 {
+            margin-bottom: 1rem;
+            color: #ffb347;
+        }
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 1.2rem;
+        }
+        @media (max-width: 640px) {
+            body { padding: 1rem; }
+            .card-value { font-size: 1.6rem; }
+        }
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            opacity: 0.7;
+            font-size: 0.8rem;
+        }
+        
+        /* Estilo para impressão / PDF */
+        @media print {
+            body {
+                background: white;
+                padding: 0.5cm;
+                color: black;
+            }
+            .report-actions, .form-section, .action-btn, .small-edit, .btn-primary, .btn-secondary, .modal, footer .fa-charging-station {
+                display: none !important;
+            }
+            .card, .stats-grid, .table-wrapper, .header, .date-badge {
+                background: white;
+                border: 1px solid #ccc;
+                color: black;
+                box-shadow: none;
+            }
+            .card-value, .card-title, th, td {
+                color: black;
+            }
+            th {
+                background: #eee;
+            }
+            .dashboard {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header">
+        <div class="title-section">
+            <h1><i class="fas fa-gas-pump"></i> WISDOM TECH · CONTROLE DE ABASTECIMENTO</h1>
+            <p>By: Yuri Henrique | Gestão e Controle de abastecimento + Relatórios Profissionais</p>
+        </div>
+        <div class="date-badge" id="liveDate">
+            <i class="far fa-calendar-alt"></i> <span>carregando...</span>
+        </div>
+    </div>
+
+    <!-- CARDS DINÂMICOS -->
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <!-- FORMULÁRIO DE ABASTECIMENTO -->
+    <div class="form-section">
+        <div class="form-title"><i class="fas fa-plus-circle"></i> Novo Abastecimento</div>
+        <div class="form-grid" id="fuelForm">
+            <div class="input-group"><label>PLACA</label><input type="text" id="placa" placeholder="ABC-1234" maxlength="10"></div>
+            <div class="input-group"><label>TIPO</label><select id="tipoCombustivel"><option>Gasolina</option><option>Etanol</option><option>Diesel S10</option><option>Aditivada</option></select></div>
+            <div class="input-group"><label>R$/Litro</label><input type="number" id="precoLitro" step="0.01" placeholder="6.29"></div>
+            <div class="input-group"><label>Litros</label><input type="number" id="qtdLitros" step="0.001" placeholder="40.0"></div>
+            <div class="input-group"><label>Km Inicial</label><input type="number" id="kmInicial" placeholder="12500"></div>
+            <div class="input-group"><label>Km Final</label><input type="number" id="kmFinal" placeholder="12900"></div>
+            <div class="input-group"><button class="btn-primary" id="btnAddAbastecimento"><i class="fas fa-save"></i> REGISTRAR</button></div>
+        </div>
+    </div>
+
+    <!-- BOTÕES DE RELATÓRIOS (PDF, TXT, EXCEL) -->
+    <div class="report-actions">
+        <button class="report-btn" id="btnReportPDF"><i class="fas fa-file-pdf"></i> Relatório PDF</button>
+        <button class="report-btn" id="btnReportTXT"><i class="fas fa-file-alt"></i> Exportar TXT</button>
+        <button class="report-btn" id="btnReportExcel"><i class="fas fa-file-excel"></i> Exportar Excel</button>
+    </div>
+
+    <!-- TABELA DE REGISTROS -->
+    <div class="table-wrapper">
+        <table id="registrosTable">
+            <thead>
+                <tr><th>DATA</th><th>PLACA</th><th>COMBUSTÍVEL</th><th>R$/L</th><th>LITROS</th><th>TOTAL R$</th><th>KM INICIAL</th><th>KM FINAL</th><th>KM RODADOS</th><th>VALIDAR</th><th>AÇÕES</th>
+            </thead>
+            <tbody id="registrosBody">
+                <tr><td colspan="11" style="text-align:center">Carregando registros...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- TABELA ACOMPANHAMENTO MENSAL -->
+    <div class="table-wrapper">
+        <table id="mensalTable">
+            <thead><tr><th>MÊS</th><th>💰 TOTAL GASTO</th><th>⛽ LITROS</th><th>📏 KM RODADOS</th><th>📈 KM/L</th></tr></thead>
+            <tbody id="mensalBody"></tbody>
+        </table>
+    </div>
+    <footer><i class="fas fa-charging-station"></i> Sistema neon • Registros validados impactam saldo e métricas • Edite saldo inicial clicando no ícone ✏️</footer>
+</div>
+
+<!-- MODAL EDITAR -->
+<div id="editModal" class="modal">
+    <div class="modal-content">
+        <h3><i class="fas fa-edit"></i> Editar Abastecimento</h3>
+        <div class="form-grid" style="grid-template-columns:1fr">
+            <div class="input-group"><label>PLACA</label><input type="text" id="editPlaca"></div>
+            <div class="input-group"><label>TIPO</label><select id="editTipo"><option>Gasolina</option><option>Etanol</option><option>Diesel S10</option><option>Aditivada</option></select></div>
+            <div class="input-group"><label>R$/Litro</label><input type="number" id="editPreco" step="0.01"></div>
+            <div class="input-group"><label>Litros</label><input type="number" id="editLitros" step="0.001"></div>
+            <div class="input-group"><label>Km Inicial</label><input type="number" id="editKmInicial"></div>
+            <div class="input-group"><label>Km Final</label><input type="number" id="editKmFinal"></div>
+        </div>
+        <div class="modal-buttons">
+            <button class="btn-secondary" id="closeModalBtn" style="background:#2c3e66;">Cancelar</button>
+            <button class="btn-primary" id="confirmEditBtn">Salvar Alterações</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== CONFIGURAÇÃO GLOBAL ====================
+    let abastecimentos = [];        // cada objeto: { id, data, placa, tipoCombustivel, precoLitro, qtdLitros, kmInicial, kmFinal, kmRodados, valorTotal, validado }
+    let saldoInicial = 1238.35;    // saldo inicial padrão
+
+    // DOM elements
+    const statsGrid = document.getElementById('statsGrid');
+    const registrosBody = document.getElementById('registrosBody');
+    const mensalBody = document.getElementById('mensalBody');
+    const liveDateSpan = document.querySelector('#liveDate span');
+    const btnAdd = document.getElementById('btnAddAbastecimento');
+
+    // funções auxiliares
+    function formatMoney(value) {
+        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+    }
+    function formatNumber(n, dec=2) {
+        return parseFloat(n).toFixed(dec);
+    }
+    function getCurrentDate() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    // salvar no localStorage
+    function saveToLocal() {
+        localStorage.setItem('fuel_abastecimentos', JSON.stringify(abastecimentos));
+        localStorage.setItem('fuel_saldoInicial', saldoInicial.toString());
+    }
+
+    function loadFromLocal() {
+        const stored = localStorage.getItem('fuel_abastecimentos');
+        if(stored) abastecimentos = JSON.parse(stored);
+        const storedSaldo = localStorage.getItem('fuel_saldoInicial');
+        if(storedSaldo) saldoInicial = parseFloat(storedSaldo);
+    }
+
+    // calcular totais apenas registros validados
+    function getTotalsValidados() {
+        let totalGasto = 0, totalLitros = 0, totalKmRodados = 0;
+        abastecimentos.forEach(ab => {
+            if(ab.validado) {
+                totalGasto += ab.valorTotal;
+                totalLitros += ab.qtdLitros;
+                totalKmRodados += ab.kmRodados;
+            }
+        });
+        const valorMedio = totalLitros > 0 ? totalGasto / totalLitros : 0;
+        const saldoAtual = saldoInicial - totalGasto;
+        return { totalGasto, totalLitros, totalKmRodados, valorMedio, saldoAtual };
+    }
+
+    // render cards
+    function renderCards() {
+        const { totalGasto, totalLitros, totalKmRodados, valorMedio, saldoAtual } = getTotalsValidados();
+        statsGrid.innerHTML = `
+            <div class="card"><div class="card-title"><i class="fas fa-coins"></i> SALDO INICIAL <button class="small-edit" id="editSaldoBtn"><i class="fas fa-pen"></i></button></div><div class="card-value">${formatMoney(saldoInicial)}</div></div>
+            <div class="card"><div class="card-title"><i class="fas fa-wallet"></i> SALDO ATUAL</div><div class="card-value">${formatMoney(saldoAtual)}</div></div>
+            <div class="card"><div class="card-title"><i class="fas fa-tachometer-alt"></i> TOTAL LITROS</div><div class="card-value">${formatNumber(totalLitros,2)} L</div></div>
+            <div class="card"><div class="card-title"><i class="fas fa-chart-line"></i> VALOR MÉDIO/L</div><div class="card-value">${formatMoney(valorMedio)}</div></div>
+            <div class="card"><div class="card-title"><i class="fas fa-road"></i> KM RODADOS</div><div class="card-value">${formatNumber(totalKmRodados,2)} km</div></div>
+            <div class="card"><div class="card-title"><i class="fas fa-money-bill-wave"></i> TOTAL GASTO</div><div class="card-value">${formatMoney(totalGasto)}</div></div>
+        `;
+        const editSaldoBtn = document.getElementById('editSaldoBtn');
+        if(editSaldoBtn) editSaldoBtn.addEventListener('click', () => {
+            let novo = prompt("Novo saldo inicial (R$):", saldoInicial);
+            if(novo !== null && !isNaN(parseFloat(novo))) {
+                saldoInicial = parseFloat(novo);
+                saveToLocal();
+                renderCards();
+                renderTabelaRegistros();
+                renderMensal();
+            }
+        });
+    }
+
+    // render tabela de registros
+    function renderTabelaRegistros() {
+        if(!abastecimentos.length) {
+            registrosBody.innerHTML = '<tr><td colspan="11" style="text-align:center">✨ Nenhum abastecimento registrado. Adicione o primeiro!</td></tr>';
+            return;
+        }
+        let html = '';
+        abastecimentos.slice().reverse().forEach(ab => {
+            const dataObj = new Date(ab.data);
+            const dataFormat = `${dataObj.getDate()}/${dataObj.getMonth()+1}/${dataObj.getFullYear()}`;
+            const validadoIcon = ab.validado ? '<i class="fas fa-check-circle" style="color:#0f0;"></i> Validado' : '<i class="fas fa-clock" style="color:#ffaa44;"></i> Pendente';
+            html += `<tr>
+                <td>${dataFormat}</td>
+                <td>${ab.placa}</td>
+                <td>${ab.tipoCombustivel}</td>
+                <td>${formatMoney(ab.precoLitro)}</td>
+                <td>${formatNumber(ab.qtdLitros,2)}</td>
+                <td>${formatMoney(ab.valorTotal)}</td>
+                <td>${ab.kmInicial}</td>
+                <td>${ab.kmFinal}</td>
+                <td>${ab.kmRodados}</td>
+                <td><button class="action-btn validate-btn ${ab.validado ? 'active' : ''}" data-id="${ab.id}"><i class="fas fa-check-double"></i> ${ab.validado ? 'ON' : 'OFF'}</button></td>
+                <td><button class="action-btn edit-btn" data-id="${ab.id}"><i class="fas fa-edit"></i></button> <button class="action-btn delete-btn" data-id="${ab.id}"><i class="fas fa-trash-alt"></i></button></td>
+            </tr>`;
+        });
+        registrosBody.innerHTML = html;
+        document.querySelectorAll('.validate-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = parseInt(btn.dataset.id);
+                const ab = abastecimentos.find(a => a.id === id);
+                if(ab) { ab.validado = !ab.validado; saveToLocal(); renderCards(); renderTabelaRegistros(); renderMensal(); }
+            });
+        });
+        document.querySelectorAll('.edit-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => { const id = parseInt(btn.dataset.id); openEditModal(id); });
+        });
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                if(confirm("Excluir este abastecimento permanentemente?")) {
+                    const id = parseInt(btn.dataset.id);
+                    abastecimentos = abastecimentos.filter(a => a.id !== id);
+                    saveToLocal();
+                    renderCards();
+                    renderTabelaRegistros();
+                    renderMensal();
+                }
+            });
+        });
+    }
+
+    // modal edição
+    let editingId = null;
+    function openEditModal(id) {
+        const ab = abastecimentos.find(a => a.id === id);
+        if(!ab) return;
+        editingId = id;
+        document.getElementById('editPlaca').value = ab.placa;
+        document.getElementById('editTipo').value = ab.tipoCombustivel;
+        document.getElementById('editPreco').value = ab.precoLitro;
+        document.getElementById('editLitros').value = ab.qtdLitros;
+        document.getElementById('editKmInicial').value = ab.kmInicial;
+        document.getElementById('editKmFinal').value = ab.kmFinal;
+        document.getElementById('editModal').style.display = 'flex';
+    }
+    function closeModal() { document.getElementById('editModal').style.display = 'none'; editingId = null; }
+    function confirmEdit() {
+        if(editingId === null) return;
+        const index = abastecimentos.findIndex(a => a.id === editingId);
+        if(index === -1) return;
+        const novoPlaca = document.getElementById('editPlaca').value.trim();
+        const novoTipo = document.getElementById('editTipo').value;
+        const novoPreco = parseFloat(document.getElementById('editPreco').value);
+        const novoLitros = parseFloat(document.getElementById('editLitros').value);
+        const novoKmIni = parseFloat(document.getElementById('editKmInicial').value);
+        const novoKmFim = parseFloat(document.getElementById('editKmFinal').value);
+        if(isNaN(novoPreco) || isNaN(novoLitros) || isNaN(novoKmIni) || isNaN(novoKmFim)) { alert("Preencha valores numéricos válidos"); return; }
+        if(novoKmFim < novoKmIni) { alert("KM final não pode ser menor que KM inicial."); return; }
+        const kmRodados = novoKmFim - novoKmIni;
+        const valorTotal = novoPreco * novoLitros;
+        abastecimentos[index] = {
+            ...abastecimentos[index],
+            placa: novoPlaca || "SEM PLACA",
+            tipoCombustivel: novoTipo,
+            precoLitro: novoPreco,
+            qtdLitros: novoLitros,
+            kmInicial: novoKmIni,
+            kmFinal: novoKmFim,
+            kmRodados: kmRodados,
+            valorTotal: valorTotal
+        };
+        saveToLocal();
+        closeModal();
+        renderCards();
+        renderTabelaRegistros();
+        renderMensal();
+    }
+
+    function addAbastecimento() {
+        const placa = document.getElementById('placa').value.trim() || "N/A";
+        const tipo = document.getElementById('tipoCombustivel').value;
+        const preco = parseFloat(document.getElementById('precoLitro').value);
+        const litros = parseFloat(document.getElementById('qtdLitros').value);
+        const kmIni = parseFloat(document.getElementById('kmInicial').value);
+        const kmFim = parseFloat(document.getElementById('kmFinal').value);
+        if(isNaN(preco) || isNaN(litros) || isNaN(kmIni) || isNaN(kmFim)) { alert("Preencha todos os campos numéricos corretamente."); return; }
+        if(kmFim < kmIni) { alert("Km final deve ser maior ou igual ao km inicial."); return; }
+        const kmRodados = kmFim - kmIni;
+        const valorTotal = preco * litros;
+        const novoId = Date.now() + Math.floor(Math.random() * 10000);
+        const novoAbast = {
+            id: novoId,
+            data: new Date().toISOString(),
+            placa: placa,
+            tipoCombustivel: tipo,
+            precoLitro: preco,
+            qtdLitros: litros,
+            kmInicial: kmIni,
+            kmFinal: kmFim,
+            kmRodados: kmRodados,
+            valorTotal: valorTotal,
+            validado: true
+        };
+        abastecimentos.push(novoAbast);
+        saveToLocal();
+        document.getElementById('placa').value = '';
+        document.getElementById('precoLitro').value = '';
+        document.getElementById('qtdLitros').value = '';
+        document.getElementById('kmInicial').value = '';
+        document.getElementById('kmFinal').value = '';
+        renderCards();
+        renderTabelaRegistros();
+        renderMensal();
+    }
+
+    // ACOMPANHAMENTO MENSAL (validados)
+    function renderMensal() {
+        const meses = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+        const anoAtual = new Date().getFullYear();
+        const totaisPorMes = Array(12).fill().map(() => ({ gasto:0, litros:0, km:0 }));
+        abastecimentos.forEach(ab => {
+            if(!ab.validado) return;
+            const data = new Date(ab.data);
+            if(data.getFullYear() === anoAtual) {
+                const mes = data.getMonth();
+                totaisPorMes[mes].gasto += ab.valorTotal; 
+                totaisPorMes[mes].litros += ab.qtdLitros;
+                totaisPorMes[mes].km += ab.kmRodados;
+            }
+        });
+        let html = '';
+        for(let i=0; i<12; i++) {
+            const mes = totaisPorMes[i];
+            const kml = mes.litros > 0 ? (mes.km / mes.litros).toFixed(2) : "0.00";
+            html += `<tr><td style="font-weight:bold; color:#f0b27a">${meses[i]}</td><td>${formatMoney(mes.gasto)}</td><td>${formatNumber(mes.litros,2)}</td><td>${formatNumber(mes.km,2)}</td><td>${kml} km/l</td></tr>`;
+        }
+        mensalBody.innerHTML = html;
+    }
+
+    // ==================== SISTEMA DE RELATÓRIOS ====================
+    function getRelatorioHTML() {
+        const { totalGasto, totalLitros, totalKmRodados, valorMedio, saldoAtual } = getTotalsValidados();
+        const dataHora = new Date().toLocaleString('pt-BR');
+        let registrosHTML = '';
+        if(abastecimentos.length === 0) {
+            registrosHTML = '<tr><td colspan="11">Nenhum registro encontrado.</td></tr>';
+        } else {
+            abastecimentos.slice().reverse().forEach(ab => {
+                const dataObj = new Date(ab.data);
+                const dataFormat = `${dataObj.getDate()}/${dataObj.getMonth()+1}/${dataObj.getFullYear()}`;
+                registrosHTML += `<tr>
+                    <td>${dataFormat}</td><td>${ab.placa}</td><td>${ab.tipoCombustivel}</td>
+                    <td>${formatMoney(ab.precoLitro)}</td><td>${formatNumber(ab.qtdLitros,2)}</td>
+                    <td>${formatMoney(ab.valorTotal)}</td><td>${ab.kmInicial}</td><td>${ab.kmFinal}</td>
+                    <td>${ab.kmRodados}</td><td>${ab.validado ? '✓ Validado' : '⏳ Pendente'}</td>
+                </tr>`;
+            });
+        }
+        // tabela mensal para o relatório
+        const meses = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+        const anoAtual = new Date().getFullYear();
+        const totaisMes = Array(12).fill().map(()=>({gasto:0, litros:0, km:0}));
+        abastecimentos.forEach(ab => {
+            if(!ab.validado) return;
+            const d = new Date(ab.data);
+            if(d.getFullYear() === anoAtual) totaisMes[d.getMonth()].gasto += ab.valorTotal, totaisMes[d.getMonth()].litros += ab.qtdLitros, totaisMes[d.getMonth()].km += ab.kmRodados;
+        });
+        let mensalHTML = '';
+        for(let i=0;i<12;i++){
+            const m = totaisMes[i];
+            const kml = m.litros>0?(m.km/m.litros).toFixed(2):"0.00";
+            mensalHTML += `<tr><td>${meses[i]}</td><td>${formatMoney(m.gasto)}</td><td>${formatNumber(m.litros,2)}</td><td>${formatNumber(m.km,2)}</td><td>${kml} km/l</td></tr>`;
+        }
+        return `<!DOCTYPE html>
+        <html><head><meta charset="UTF-8"><title>Relatório Wisdom Tech</title><style>
+            body { font-family: 'Inter', sans-serif; margin: 20px; color: #111; }
+            h1 { color: #0a2b3e; border-bottom: 2px solid #ff44cc; }
+            .summary { display: flex; flex-wrap: wrap; gap: 15px; margin: 20px 0; }
+            .sum-card { border:1px solid #ccc; padding: 10px; border-radius: 12px; background:#f9f9ff; min-width:180px; }
+            table { border-collapse: collapse; width:100%; margin:15px 0; }
+            th, td { border:1px solid #aaa; padding: 8px; text-align: center; }
+            th { background: #eef; }
+            footer { margin-top: 30px; font-size: 11px; text-align:center; color:gray; }
+        </style></head>
+        <body>
+        <h1>⚡ Wisdom Tech - Relatório de Abastecimento</h1>
+        <p><strong>Gerado em:</strong> ${dataHora}</p>
+        <div class="summary">
+            <div class="sum-card">💰 Saldo Inicial: ${formatMoney(saldoInicial)}</div>
+            <div class="sum-card">💵 Saldo Atual: ${formatMoney(saldoAtual)}</div>
+            <div class="sum-card">⛽ Total Litros: ${formatNumber(totalLitros,2)} L</div>
+            <div class="sum-card">📊 Valor Médio/L: ${formatMoney(valorMedio)}</div>
+            <div class="sum-card">🛣️ Km Rodados: ${formatNumber(totalKmRodados,2)} km</div>
+            <div class="sum-card">🧾 Total Gasto: ${formatMoney(totalGasto)}</div>
+        </div>
+        <h2>📋 Detalhamento dos Abastecimentos</h2>
+        <table><thead><tr><th>DATA</th><th>PLACA</th><th>COMBUSTÍVEL</th><th>R$/L</th><th>LITROS</th><th>TOTAL R$</th><th>KM INICIAL</th><th>KM FINAL</th><th>KM RODADOS</th><th>STATUS</th></tr></thead><tbody>${registrosHTML}</tbody></table>
+        <h2>📆 Acompanhamento Mensal (${anoAtual})</h2>
+        <table><thead><tr><th>MÊS</th><th>GASTO</th><th>LITROS</th><th>KM RODADOS</th><th>CONSUMO (km/l)</th></tr></thead><tbody>${mensalHTML}</tbody></table>
+        <footer>Relatório gerado automaticamente • Wisdom Tech • Controle de Abastecimento</footer>
+        </body></html>`;
+    }
+
+    function gerarPDF() {
+        const conteudoHTML = getRelatorioHTML();
+        const win = window.open('', '_blank');
+        win.document.write(conteudoHTML);
+        win.document.close();
+        win.focus();
+        win.print();  // chama impressão, permitindo salvar como PDF
+    }
+
+    function gerarTXT() {
+        let conteudo = "=== WISDOM TECH - RELATÓRIO DE ABASTECIMENTO ===\n";
+        conteudo += `Gerado em: ${new Date().toLocaleString('pt-BR')}\n\n`;
+        const { totalGasto, totalLitros, totalKmRodados, valorMedio, saldoAtual } = getTotalsValidados();
+        conteudo += `SALDO INICIAL: ${formatMoney(saldoInicial)}\nSALDO ATUAL: ${formatMoney(saldoAtual)}\nTOTAL LITROS: ${formatNumber(totalLitros,2)} L\nVALOR MÉDIO/L: ${formatMoney(valorMedio)}\nKM RODADOS: ${formatNumber(totalKmRodados,2)} km\nTOTAL GASTO: ${formatMoney(totalGasto)}\n\n`;
+        conteudo += "--- ABASTECIMENTOS ---\n";
+        if(abastecimentos.length===0) conteudo += "Nenhum registro.\n";
+        else {
+            abastecimentos.slice().reverse().forEach(ab => {
+                const dataObj = new Date(ab.data);
+                const dataF = `${dataObj.getDate()}/${dataObj.getMonth()+1}/${dataObj.getFullYear()}`;
+                conteudo += `${dataF} | ${ab.placa} | ${ab.tipoCombustivel} | ${ab.qtdLitros}L | ${formatMoney(ab.valorTotal)} | KM: ${ab.kmInicial}→${ab.kmFinal} (${ab.kmRodados}km) | ${ab.validado ? "VALIDADO" : "PENDENTE"}\n`;
+            });
+        }
+        conteudo += "\n--- CONSUMO MENSAL (ANO ATUAL) ---\n";
+        const meses = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+        const anoAtual = new Date().getFullYear();
+        const totaisMes = Array(12).fill().map(()=>({gasto:0, litros:0, km:0}));
+        abastecimentos.forEach(ab => { if(ab.validado) { const d = new Date(ab.data); if(d.getFullYear()===anoAtual) { totaisMes[d.getMonth()].gasto += ab.valorTotal; totaisMes[d.getMonth()].litros += ab.qtdLitros; totaisMes[d.getMonth()].km += ab.kmRodados; } } });
+        for(let i=0;i<12;i++){ const m=totaisMes[i]; const kml=m.litros>0?(m.km/m.litros).toFixed(2):"0.00"; conteudo+=`${meses[i]}: Gasto ${formatMoney(m.gasto)} | Litros ${formatNumber(m.litros,2)} | Km ${formatNumber(m.km,2)} | Consumo ${kml} km/l\n`; }
+        const blob = new Blob([conteudo], {type: "text/plain;charset=utf-8"});
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `relatorio_abastecimento_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.txt`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+    }
+
+    function gerarExcel() {
+        // Planilha de abastecimentos
+        const abastecimentosData = abastecimentos.map(ab => ({
+            "DATA": new Date(ab.data).toLocaleDateString('pt-BR'),
+            "PLACA": ab.placa,
+            "COMBUSTÍVEL": ab.tipoCombustivel,
+            "R$/LITRO": ab.precoLitro,
+            "LITROS": ab.qtdLitros,
+            "TOTAL R$": ab.valorTotal,
+            "KM INICIAL": ab.kmInicial,
+            "KM FINAL": ab.kmFinal,
+            "KM RODADOS": ab.kmRodados,
+            "STATUS": ab.validado ? "VALIDADO" : "PENDENTE"
+        }));
+        const wsAbastecimentos = XLSX.utils.json_to_sheet(abastecimentosData);
+        // Planilha mensal
+        const meses = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+        const anoAtual = new Date().getFullYear();
+        const totaisMes = Array(12).fill().map(()=>({gasto:0, litros:0, km:0}));
+        abastecimentos.forEach(ab => { if(ab.validado) { const d = new Date(ab.data); if(d.getFullYear()===anoAtual) { totaisMes[d.getMonth()].gasto += ab.valorTotal; totaisMes[d.getMonth()].litros += ab.qtdLitros; totaisMes[d.getMonth()].km += ab.kmRodados; } } });
+        const mensalData = [];
+        for(let i=0;i<12;i++){ 
+            const m = totaisMes[i];
+            const kml = m.litros>0 ? (m.km/m.litros).toFixed(2) : "0.00";
+            mensalData.push({ "MÊS": meses[i], "TOTAL GASTO": m.gasto, "LITROS": m.litros, "KM RODADOS": m.km, "KM/L": kml });
+        }
+        const wsMensal = XLSX.utils.json_to_sheet(mensalData);
+        // Resumo
+        const { totalGasto, totalLitros, totalKmRodados, valorMedio, saldoAtual } = getTotalsValidados();
+        const resumoData = [
+            { "Métrica": "Saldo Inicial", "Valor": saldoInicial },
+            { "Métrica": "Saldo Atual", "Valor": saldoAtual },
+            { "Métrica": "Total Litros", "Valor": totalLitros },
+            { "Métrica": "Valor Médio/L", "Valor": valorMedio },
+            { "Métrica": "Km Rodados", "Valor": totalKmRodados },
+            { "Métrica": "Total Gasto", "Valor": totalGasto }
+        ];
+        const wsResumo = XLSX.utils.json_to_sheet(resumoData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, wsResumo, "Resumo");
+        XLSX.utils.book_append_sheet(wb, wsAbastecimentos, "Abastecimentos");
+        XLSX.utils.book_append_sheet(wb, wsMensal, "Consumo Mensal");
+        XLSX.writeFile(wb, `relatorio_wisdom_${new Date().toISOString().slice(0,10)}.xlsx`);
+    }
+
+    // Atualizar data/hora
+    function updateClock() { liveDateSpan.innerText = new Date().toLocaleString('pt-BR'); }
+    
+    function init() {
+        loadFromLocal();
+        updateClock();
+        setInterval(updateClock, 1000);
+        renderCards();
+        renderTabelaRegistros();
+        renderMensal();
+        btnAdd.addEventListener('click', addAbastecimento);
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('confirmEditBtn').addEventListener('click', confirmEdit);
+        window.addEventListener('click', (e) => { if(e.target === document.getElementById('editModal')) closeModal(); });
+        // botoes relatorios
+        document.getElementById('btnReportPDF').addEventListener('click', gerarPDF);
+        document.getElementById('btnReportTXT').addEventListener('click', gerarTXT);
+        document.getElementById('btnReportExcel').addEventListener('click', gerarExcel);
+    }
+    init();
+</script>
+</body>
+</html>
